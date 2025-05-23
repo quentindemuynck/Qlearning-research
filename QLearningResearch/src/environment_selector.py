@@ -3,81 +3,109 @@
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Optional, Dict
 import gym
-import pickle
-
+import json
+import numpy as np
 
 @dataclass
 class Environment:
-    name : str
-    q_table_file : str
+    name: str
+    q_table_file: str
     parameters: Dict[str, Any] = field(default_factory=dict)
 
-
-    #creates the environment
-    def make(self):
-        env = gym.make(self.name, **self.parameters)
-        return env
+    def make(self) -> gym.Env:
+        return gym.make(self.name, **self.parameters)
 
     def _qtable_path(self) -> Path:
-        # Base dir = folder containing this script
         base_dir = Path(__file__).parent
         qt_dir = base_dir / "QTables"
-        qt_dir.mkdir(exist_ok=True)  # make sure QTables/ exists
-        return qt_dir / self.q_table_file  # e.g. QTables/cartpole.pkl
+        qt_dir.mkdir(parents=True, exist_ok=True)
+        return qt_dir / self.q_table_file
 
-
-    def load_q_table(self) -> Dict:
+    def load_q_table(self,
+                     default_shape: Optional[tuple] = None,
+                     dtype: Any = float) -> Optional[np.ndarray]:
+        """
+        If the .json file exists and is valid JSON, load it as a NumPy array.
+        Otherwise, if default_shape is provided, create zeros of that shape,
+        save them immediately, and return them.  If no default_shape, return None.
+        """
         path = self._qtable_path()
-        if not path.exists():
-        # create an empty Q-table file
-            with path.open("wb") as f:
-                pickle.dump({}, f)
-            return {}
-    # otherwise load and return
-        with path.open("rb") as f:
-            return pickle.load(f)
 
-    def save_q_table(self, q_table: Dict) -> None:
+        # missing or empty file so initialize if we're given shape
+        if not path.exists() or path.stat().st_size == 0:
+            if default_shape is not None:
+                q = np.zeros(default_shape, dtype=dtype)
+                self.save_q_table(q)
+                return q
+            return None
+
+        # try loading JSON
+        try:
+            with path.open("r", encoding="utf-8") as f:
+                data = json.load(f)
+            arr = np.array(data, dtype=dtype)
+            # if shape mismatch, reinitialize
+            if default_shape is not None and arr.shape != default_shape:
+                raise ValueError("shape mismatch")
+            return arr
+        except Exception:
+            # on any error, reinitialize if we can
+            if default_shape is not None:
+                q = np.zeros(default_shape, dtype=dtype)
+                self.save_q_table(q)
+                return q
+            return None
+
+    def save_q_table(self, q_table: np.ndarray) -> None:
+        """
+        Save the NumPy array as pretty-printed JSON.
+        """
         path = self._qtable_path()
-        with path.open("wb") as f:
-            pickle.dump(q_table, f)
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        # convert to nested lists
+        data = q_table.tolist()
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+
+
 
 
 # 1. CartPole
 cart_pole_env = Environment(
     name="CartPole-v1",
-    q_table_file="cartpole_q_table.pkl",
+    q_table_file="cartpole_q_table.json",
     parameters={"max_episode_steps": 500, "render_mode": "human"}
 )
 
 # 2. MountainCar
 mountain_car_env = Environment(
     name="MountainCar-v0",
-    q_table_file="mountaincar_q_table.pkl",
+    q_table_file="mountaincar_q_table.json",
     parameters={"render_mode": "human"}  # defaults
 )
 
 # 3. FrozenLake
 frozen_lake_env = Environment(
     name="FrozenLake-v1",
-    q_table_file="frozenlake_q_table.pkl",
+    q_table_file="frozenlake_q_table.json",
     parameters={"is_slippery": False, "render_mode": "human"}
 )
 
 # 4. Acrobot
 acrobot_env = Environment(
     name="Acrobot-v1",
-    q_table_file="acrobot_q_table.pkl",
+    q_table_file="acrobot_q_table.json",
     parameters={"render_mode": "human"}
 )
 
 # 5. LunarLander
 lunar_lander_env = Environment(
     name="LunarLander-v2",
-    q_table_file="lunarlander_q_table.pkl",
+    q_table_file="lunarlander_q_table.json",
     parameters={"render_mode": "human"}
 )
 
-selected_environment = cart_pole_env
+selected_environment = mountain_car_env
