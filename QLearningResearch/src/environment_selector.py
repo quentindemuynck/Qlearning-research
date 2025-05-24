@@ -98,7 +98,12 @@ frozen_lake_env = Environment(
     parameters={"is_slippery": False, "render_mode": "rgb_array"}
 )
 
-
+taxi_env = Environment(
+    name="Taxi-v3",
+    q_table_file="taxi_q_table.json",
+    bins=[],  # unused for Discrete spaces
+    parameters={"render_mode": "rgb_array"}
+)
 
 
 selected_environment = frozen_lake_env

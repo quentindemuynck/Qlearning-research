@@ -1,6 +1,6 @@
 import gym
 import numpy as np
-
+import queue
 np.bool8 = np.bool_
 from typing import Union, Sequence, Tuple, Callable
 
@@ -71,7 +71,7 @@ def create_discretizer(
     return bins_list, discretize
 
 
-def train(env, gym_env, should_render : bool = True , draw_each_step =1, pause_time=0.0001,
+def train(env, gym_env,stats_queue: queue.Queue , ax_stats, canvas, should_render : bool = True , draw_each_step =1, pause_time=0.0001,
           episodes=5000, learning_rate=0.1, discount_factor=0.95,
           exploration_down_over_time=0.9994, exploration_prob_min=0.01,
           episodes_before_log=500, exploration_prob = 1.0,
@@ -109,11 +109,12 @@ def train(env, gym_env, should_render : bool = True , draw_each_step =1, pause_t
 
     # TRAINING STARTS HERE:
     rewards = []
+    aggr_ep_rewards = {'episode': [], 'avg': [], 'max': [], 'min': []}
     for ep in range(1, episodes + 1):
 
         obs, _ = gym_env.reset()
         state = to_state(obs)
-        total_reward = 0.0
+        ep_reward = 0.0
         done = False
         step = 0
         while not done:
@@ -129,7 +130,7 @@ def train(env, gym_env, should_render : bool = True , draw_each_step =1, pause_t
             done = terminated or truncated
             next_state = to_state(next_obs)
 
-            total_reward += reward
+            ep_reward += reward
 
             idx = state + (action,) if isinstance(state, tuple) else (state, action)
             current_q = q_table[idx]
@@ -145,16 +146,24 @@ def train(env, gym_env, should_render : bool = True , draw_each_step =1, pause_t
                     # hand off to your GUI thread via queue
                     render_callback(frame, ep, step)
 
-        rewards.append(total_reward)
+        rewards.append(ep_reward)
 
         exploration_prob = max(exploration_down_over_time * exploration_prob, exploration_prob_min)
         #logging
         if ep % episodes_before_log == 0:
-            avg = np.mean(rewards[-episodes_before_log:])
+            avg = sum(rewards[-episodes_before_log:]) / len(rewards[-episodes_before_log:])
+            aggr_ep_rewards['episode'].append(ep)
+            aggr_ep_rewards['avg'].append(avg)
+            aggr_ep_rewards['max'].append(max(rewards[-episodes_before_log:]))
+            aggr_ep_rewards['min'].append(min(rewards[-episodes_before_log:]))
+
             env.save_q_table(q_table)
             print(
                 f"Episode {ep:>5}: avg reward (last {episodes_before_log}) = {avg:.2f}, exploration probability = {exploration_prob:.3f}")
+            print(f"min, max: {min(rewards[-episodes_before_log:])}, {max(rewards[-episodes_before_log:])}")
             print(f"Steps: {step} last episode")
+            if stats_queue is not None:
+                stats_queue.put(aggr_ep_rewards.copy())
 
 
     # at the very end of train(), once everything’s done:
@@ -187,3 +196,6 @@ def test_discretizer(box, bins):
         print(obs, "→", discretize(obs))
 
     print("Discretizer passed basic sanity checks.")
+
+# q_learning_visualization.py
+
