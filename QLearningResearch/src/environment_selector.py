@@ -12,6 +12,7 @@ import numpy as np
 class Environment:
     name: str
     q_table_file: str
+    bins : list[int]
     parameters: Dict[str, Any] = field(default_factory=dict)
 
     def make(self) -> gym.Env:
@@ -77,6 +78,7 @@ class Environment:
 cart_pole_env = Environment(
     name="CartPole-v1",
     q_table_file="cartpole_q_table.json",
+    bins=[10, 10, 20, 20],
     parameters={"max_episode_steps": 500, "render_mode": "human"}
 )
 
@@ -84,6 +86,7 @@ cart_pole_env = Environment(
 mountain_car_env = Environment(
     name="MountainCar-v0",
     q_table_file="mountaincar_q_table.json",
+    bins=[20, 20],
     parameters={"render_mode": "human", "max_episode_steps": 1000}  # defaults
 )
 
@@ -91,12 +94,14 @@ mountain_car_env = Environment(
 frozen_lake_env = Environment(
     name="FrozenLake-v1",
     q_table_file="frozenlake_q_table.json",
+    bins=[4, 4],
     parameters={"is_slippery": False, "render_mode": "human"}
 )
 
 # 4. Acrobot
 acrobot_env = Environment(
     name="Acrobot-v1",
+    bins=[6, 6, 6, 6, 6, 6],
     q_table_file="acrobot_q_table.json",
     parameters={"render_mode": "human"}
 )
@@ -105,6 +110,7 @@ acrobot_env = Environment(
 lunar_lander_env = Environment(
     name="LunarLander-v2",
     q_table_file="lunarlander_q_table.json",
+    bins=[10, 10, 10, 10, 10, 10, 2, 2],
     parameters={"render_mode": "human"}
 )
 
@@ -112,6 +118,7 @@ lunar_lander_env = Environment(
 # 1. CartPole
 cart_pole_nr_env = Environment(
     name="CartPole-v1",
+    bins=[10, 10, 20, 20],
     q_table_file="cartpole_q_table.json",
     parameters={"max_episode_steps": 500}
 )
@@ -119,6 +126,7 @@ cart_pole_nr_env = Environment(
 # 2. MountainCar
 mountain_car_nr_env = Environment(
     name="MountainCar-v0",
+    bins=[20, 20],
     q_table_file="mountaincar_q_table.json",
     parameters={"max_episode_steps": 1000}  # defaults
 )
@@ -126,6 +134,7 @@ mountain_car_nr_env = Environment(
 # 3. FrozenLake
 frozen_lake_nr_env = Environment(
     name="FrozenLake-v1",
+    bins=[4, 4],
     q_table_file="frozenlake_q_table.json",
     parameters={"is_slippery": False}
 )
@@ -133,6 +142,7 @@ frozen_lake_nr_env = Environment(
 # 4. Acrobot
 acrobot_nr_env = Environment(
     name="Acrobot-v1",
+    bins=[6, 6, 6, 6, 6, 6],
     q_table_file="acrobot_q_table.json",
     parameters={}
 )
@@ -140,8 +150,15 @@ acrobot_nr_env = Environment(
 # 5. LunarLander
 lunar_lander_nr_env = Environment(
     name="LunarLander-v2",
+    bins=[10, 10, 10, 10, 10, 10, 2, 2],
     q_table_file="lunarlander_q_table.json",
     parameters={}
 )
 
-selected_environment = mountain_car_nr_env
+selected_environment = cart_pole_nr_env
+
+# Learning settings presets
+"""
+As for every game the settings are different I have decided to
+add learning settings for each game to test it on
+"""

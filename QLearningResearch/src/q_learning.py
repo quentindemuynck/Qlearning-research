@@ -28,12 +28,12 @@ def create_discretizer(box_space: gym.spaces.Box, bins_per_dim=20,
 
 def train(env : environment_selector.Environment, gym_env : gym.Env, render: bool = False):
     # values to play with
-    episodes = 10
+    episodes = 10000
     learning_rate = 0.8
-    discount_factor = 0.995
-    exploration_prob: float = 0 # starts at one
-    exploration_prob_min = 0
-    episodes_before_log = 500
+    discount_factor = 0.999999
+    exploration_prob: float = 1 # starts at one
+    exploration_prob_min = 0.3
+    episodes_before_log = 2000
 
     n_actions = gym_env.action_space.n
 
