@@ -28,12 +28,12 @@ def create_discretizer(box_space: gym.spaces.Box, bins_per_dim=20,
 
 def train(env : environment_selector.Environment, gym_env : gym.Env, render: bool = False):
     # values to play with
-    episodes = 100000
+    episodes = 10
     learning_rate = 0.8
-    discount_factor = 1
-    exploration_prob: float = 0.3 # starts at one
-    exploration_prob_min = 0.0
-    episodes_before_log = 1000
+    discount_factor = 0.995
+    exploration_prob: float = 0 # starts at one
+    exploration_prob_min = 0
+    episodes_before_log = 500
 
     n_actions = gym_env.action_space.n
 
@@ -50,8 +50,9 @@ def train(env : environment_selector.Environment, gym_env : gym.Env, render: boo
             fallback_range=1.0
         )
         # shape = (bins, bins, ..., actions)
-        dims = gym_env.observation_space.shape[0]
+        dims = len(gym_env.observation_space.high)
         table_shape = (bins_per_dim,) * dims + (n_actions,)
+        print(f"Table shape: {table_shape} and dimensions: {dims}" )
 
     else:
         raise ValueError("Unsupported observation space type")

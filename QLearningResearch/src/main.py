@@ -5,7 +5,7 @@ def main():
     config = environment_selector.selected_environment
     gym_env = config.make()
 
-    q_learning.train(config, gym_env, True)
+    q_learning.train(config, gym_env, False)
 #temporarly to see if the window pops
     try:
         while True:

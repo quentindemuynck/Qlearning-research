@@ -144,4 +144,4 @@ lunar_lander_nr_env = Environment(
     parameters={}
 )
 
-selected_environment = frozen_lake_env
+selected_environment = mountain_car_nr_env
