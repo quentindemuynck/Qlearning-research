@@ -2,14 +2,7 @@ import gym
 import numpy as np
 
 np.bool8 = np.bool_
-import environment_selector
 from typing import Union, Sequence, Tuple, Callable
-import matplotlib.pyplot as plt
-import matplotlib
-matplotlib.use("TkAgg")
-
-plt.ion()
-fig, ax = plt.subplots()
 
 bins_per_dim = 20
 
@@ -78,19 +71,16 @@ def create_discretizer(
     return bins_list, discretize
 
 
-def train(env: environment_selector.Environment, gym_env: gym.Env, should_render: bool, draw_each_step : int = 1, pause_time : float = 0.5):
-    # values to play with
-    episodes = 5000
-    learning_rate = 0.1
-    discount_factor = 0.95
-    exploration_down_over_time = 0.9994
-    exploration_prob: float = 1  # starts at one
-    exploration_prob_min = 0.01
-    episodes_before_log = 500
+def train(env, gym_env, should_render : bool = True , draw_each_step =1, pause_time=0.0001,
+          episodes=5000, learning_rate=0.1, discount_factor=0.95,
+          exploration_down_over_time=0.9994, exploration_prob_min=0.01,
+          episodes_before_log=500, exploration_prob = 1.0,
+          render_callback: Callable[[np.ndarray, int, int], None] = None,):
+
 
     n_actions = gym_env.action_space.n
     bins_list = env.bins
-
+    print(should_render)
 
     #Prepare discretization or direct indexing
     if isinstance(gym_env.observation_space, gym.spaces.Discrete):
@@ -149,20 +139,11 @@ def train(env: environment_selector.Environment, gym_env: gym.Env, should_render
 
             state = next_state
 
-            if ep % episodes_before_log == 1 and should_render is True and step % draw_each_step == 0:
-                # grab the rgb_array frame
+            if ep % episodes_before_log == 1 and should_render and step % draw_each_step == 0:
                 frame = gym_env.render()
-
-                # show it on the same axes
-                ax.clear()
-                ax.imshow(frame)
-                ax.set_title(f"Episode {ep}")
-                ax.axis("off")
-
-                # draw & flush—no pause() needed
-                fig.canvas.draw()
-                fig.canvas.flush_events()
-                plt.pause(pause_time)
+                if render_callback is not None:
+                    # hand off to your GUI thread via queue
+                    render_callback(frame, ep, step)
 
         rewards.append(total_reward)
 
@@ -170,18 +151,19 @@ def train(env: environment_selector.Environment, gym_env: gym.Env, should_render
         #logging
         if ep % episodes_before_log == 0:
             avg = np.mean(rewards[-episodes_before_log:])
+            env.save_q_table(q_table)
             print(
                 f"Episode {ep:>5}: avg reward (last {episodes_before_log}) = {avg:.2f}, exploration probability = {exploration_prob:.3f}")
             print(f"Steps: {step} last episode")
 
-    #SAVING THE DATATATATATTTA
-    env.save_q_table(q_table)
+
+    # at the very end of train(), once everything’s done:
+    if render_callback is not None:
+        # use ep+1 as a sentinel so your callback knows “episode changed”
+        render_callback(None, episodes + 1, 0)
+
     gym_env.close()
     return q_table
-
-
-def plot_debug():
-    return
 
 
 def test_discretizer(box, bins):

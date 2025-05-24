@@ -79,7 +79,7 @@ cart_pole_env = Environment(
     name="CartPole-v1",
     q_table_file="cartpole_q_table.json",
     bins=[10, 10, 20, 20],
-    parameters={"max_episode_steps": 500}
+    parameters={"max_episode_steps": 500, "render_mode": "rgb_array"}
 )
 
 # 2. MountainCar
@@ -87,7 +87,7 @@ mountain_car_env = Environment(
     name="MountainCar-v0",
     q_table_file="mountaincar_q_table.json",
     bins=[20, 20],
-    parameters={"max_episode_steps": 1000}  # defaults
+    parameters={"max_episode_steps": 1000, "render_mode": "rgb_array"}  # defaults
 )
 
 # 3. FrozenLake
@@ -95,7 +95,7 @@ frozen_lake_env = Environment(
     name="FrozenLake-v1",
     q_table_file="frozenlake_q_table.json",
     bins=[4, 4],
-    parameters={"is_slippery": False}
+    parameters={"is_slippery": False, "render_mode": "rgb_array"}
 )
 
 
