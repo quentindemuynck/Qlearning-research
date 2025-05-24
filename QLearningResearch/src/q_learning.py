@@ -1,13 +1,9 @@
 import gym
 import numpy as np
+np.bool8 = np.bool_
 import environment_selector
 
-learning_rate = 0.8
-discount_factor = 0.95
-exploration_prob = 0.2
-epochs = 1000
 bins_per_dim = 20
-
 #make a finite space out of an infinite space (needed good info for this one :))
 def create_discretizer(box_space: gym.spaces.Box, bins_per_dim=20,
                        fallback_range: float = 1.0):
@@ -30,7 +26,15 @@ def create_discretizer(box_space: gym.spaces.Box, bins_per_dim=20,
 
     return bins_list, discretize
 
-def train(env : environment_selector.Environment, gym_env : gym.Env):
+def train(env : environment_selector.Environment, gym_env : gym.Env, render: bool = False):
+    # values to play with
+    episodes = 100000
+    learning_rate = 0.8
+    discount_factor = 1
+    exploration_prob: float = 0.3 # starts at one
+    exploration_prob_min = 0.0
+    episodes_before_log = 1000
+
     n_actions = gym_env.action_space.n
 
     #Prepare discretization or direct indexing
@@ -59,6 +63,43 @@ def train(env : environment_selector.Environment, gym_env : gym.Env):
 
 
     # TRAINING STARTS HERE:
+    rewards = []
+    for ep in range(1, episodes + 1):
+        obs, _ = gym_env.reset()
+        state = to_state(obs)
+        total_reward = 0.0
+        done = False
+        step = 0
+        while not done:
+            step += 1
+            if(render):
+                gym_env.render()
+            #check if it should do a random move (explore) or if it should do the best move
+            if np.random.rand() < exploration_prob:
+                action = gym_env.action_space.sample()
+            else:
+                action = np.argmax(q_table[state])
+
+            next_obs, reward, terminated, truncated, info = gym_env.step(action)
+            done = terminated or truncated
+            next_state = to_state(next_obs)
+
+            idx = state + (action,) if isinstance(state, tuple) else (state, action)
+            best_next = np.max(q_table[next_state])
+            q_table[idx] += learning_rate * (reward + discount_factor * best_next - q_table[idx])
+
+            state = next_state
+            total_reward += reward
+
+            rewards.append(reward)
+            # Less exploring because we learned something :)
+            exploration_prob = max(discount_factor * exploration_prob, exploration_prob_min)
+
+            #logging
+        if ep % episodes_before_log == 0:
+            avg = np.mean(rewards[-episodes_before_log:])
+            print(f"Episode {ep:>5}: avg reward (last {episodes_before_log}) = {avg:.2f}, exploration probability = {exploration_prob:.3f}")
+            print(f"Steps: {step} last episode")
 
     #SAVING THE DATATATATATTTA
     env.save_q_table(q_table)

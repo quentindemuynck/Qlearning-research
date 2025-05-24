@@ -1,21 +1,21 @@
 import environment_selector
+import numpy as np
+import q_learning
 def main():
     config = environment_selector.selected_environment
     gym_env = config.make()
-    _ = gym_env.reset()
-    q_table = config.load_q_table()
 
+    q_learning.train(config, gym_env, True)
 #temporarly to see if the window pops
     try:
         while True:
-            gym_env.render()
+            done = False
     except KeyboardInterrupt:
         pass
     finally:
         gym_env.close()
 
     # When done:
-    config.save_q_table(q_table)
     gym_env.close()
 
 

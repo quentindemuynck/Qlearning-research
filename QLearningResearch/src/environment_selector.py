@@ -84,7 +84,7 @@ cart_pole_env = Environment(
 mountain_car_env = Environment(
     name="MountainCar-v0",
     q_table_file="mountaincar_q_table.json",
-    parameters={"render_mode": "human"}  # defaults
+    parameters={"render_mode": "human", "max_episode_steps": 1000}  # defaults
 )
 
 # 3. FrozenLake
@@ -108,4 +108,40 @@ lunar_lander_env = Environment(
     parameters={"render_mode": "human"}
 )
 
-selected_environment = mountain_car_env
+#same envs no rendering
+# 1. CartPole
+cart_pole_nr_env = Environment(
+    name="CartPole-v1",
+    q_table_file="cartpole_q_table.json",
+    parameters={"max_episode_steps": 500}
+)
+
+# 2. MountainCar
+mountain_car_nr_env = Environment(
+    name="MountainCar-v0",
+    q_table_file="mountaincar_q_table.json",
+    parameters={"max_episode_steps": 1000}  # defaults
+)
+
+# 3. FrozenLake
+frozen_lake_nr_env = Environment(
+    name="FrozenLake-v1",
+    q_table_file="frozenlake_q_table.json",
+    parameters={"is_slippery": False}
+)
+
+# 4. Acrobot
+acrobot_nr_env = Environment(
+    name="Acrobot-v1",
+    q_table_file="acrobot_q_table.json",
+    parameters={}
+)
+
+# 5. LunarLander
+lunar_lander_nr_env = Environment(
+    name="LunarLander-v2",
+    q_table_file="lunarlander_q_table.json",
+    parameters={}
+)
+
+selected_environment = frozen_lake_env
