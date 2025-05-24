@@ -101,5 +101,5 @@ frozen_lake_env = Environment(
 
 
 
-selected_environment = cart_pole_env
+selected_environment = frozen_lake_env
 

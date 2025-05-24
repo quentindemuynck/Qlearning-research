@@ -80,13 +80,13 @@ def create_discretizer(
 
 def train(env: environment_selector.Environment, gym_env: gym.Env, should_render: bool, draw_each_step : int = 1, pause_time : float = 0.5):
     # values to play with
-    episodes = 30000
+    episodes = 5000
     learning_rate = 0.1
     discount_factor = 0.95
-    exploration_down_over_time = 0.9999
+    exploration_down_over_time = 0.9994
     exploration_prob: float = 1  # starts at one
     exploration_prob_min = 0.01
-    episodes_before_log = 1000
+    episodes_before_log = 500
 
     n_actions = gym_env.action_space.n
     bins_list = env.bins
@@ -176,6 +176,7 @@ def train(env: environment_selector.Environment, gym_env: gym.Env, should_render
 
     #SAVING THE DATATATATATTTA
     env.save_q_table(q_table)
+    gym_env.close()
     return q_table
 
 
