@@ -2,33 +2,74 @@ import gym
 import numpy as np
 np.bool8 = np.bool_
 import environment_selector
+from typing import Union, Sequence, Tuple, Callable
 
 bins_per_dim = 20
 #make a finite space out of an infinite space (needed good info for this one :))
-def create_discretizer(box_space: gym.spaces.Box, bins_per_dim=20,
-                       fallback_range: float = 1.0):
+def create_discretizer(
+    box_space: gym.spaces.Box,
+    bins_per_dim: Union[int, Sequence[int]] = 20,
+    fallback_range: float = 1.0
+) -> Tuple[Sequence[np.ndarray], Callable[[np.ndarray], Tuple[int, ...]]]:
+    """
+    Create a discretization for a continuous Box space.
+
+    Args:
+      box_space:    gym.spaces.Box
+      bins_per_dim: either
+                     - int: same bin count for every dimension
+                     - sequence of ints: one entry per dimension
+      fallback_range: float used for infinities or degenerate dims
+
+    Returns:
+      - bins_list:  list of 1D numpy arrays of bin edges, length = dims
+      - discretize: function mapping a D‐vector obs -> D‐tuple of bin indices
+    """
+    # how many continuous dims we have
+    dims = int(np.prod(box_space.shape)) if box_space.shape else 1
+    # allow 1‐D or multi‐D boxes; flatten shape to total dims
+    # (you could also insist shape == (dims,) here)
+
+    # normalize bins_per_dim to a list of length == dims
+    if isinstance(bins_per_dim, int):
+        counts = [bins_per_dim] * dims
+    else:
+        if len(bins_per_dim) != dims:
+            raise ValueError(
+                f"bins_per_dim must be an int or a sequence of length {dims}, "
+                f"but got {bins_per_dim!r}"
+            )
+        counts = list(bins_per_dim)
+
+    # build the list of bin‐edge arrays
     bins_list = []
-    for low, high in zip(box_space.low, box_space.high):
-        # If either bound is non-finite or degenerate, use fallback
+    for count, low, high in zip(counts, box_space.low.flat, box_space.high.flat):
+        # handle infinite or degenerate ranges
         if not np.isfinite(low) or not np.isfinite(high) or high <= low:
-            low_i, high_i = -fallback_range, +fallback_range
+            lo, hi = -fallback_range, +fallback_range
         else:
-            low_i, high_i = low, high
+            lo, hi = low, high
 
-        # now safe to linspace
-        bins = np.linspace(low_i, high_i, bins_per_dim - 1)
-        bins_list.append(bins)
+        # count = desired number of discrete bins
+        # so we need count-1 splits
+        edges = np.linspace(lo, hi, count - 1)
+        bins_list.append(edges)
 
-    def discretize(obs):
-        # obs: 1-D array of length D
-        return tuple(np.digitize(obs[i], bins_list[i])
-                     for i in range(len(obs)))
+    def discretize(obs: np.ndarray) -> Tuple[int, ...]:
+        """
+        Map a continuous observation into a tuple of bin indices.
+        """
+        obs_flat = obs.flat if obs.ndim > 1 else obs
+        return tuple(
+            np.digitize(o, bins_list[i])
+            for i, o in enumerate(obs_flat)
+        )
 
     return bins_list, discretize
 
 def train(env : environment_selector.Environment, gym_env : gym.Env, render: bool = False):
     # values to play with
-    episodes = 10000
+    episodes = 100000
     learning_rate = 0.8
     discount_factor = 0.999999
     exploration_prob: float = 1 # starts at one
@@ -36,6 +77,7 @@ def train(env : environment_selector.Environment, gym_env : gym.Env, render: boo
     episodes_before_log = 2000
 
     n_actions = gym_env.action_space.n
+    bins_list = env.bins
 
     #Prepare discretization or direct indexing
     if isinstance(gym_env.observation_space, gym.spaces.Discrete):
@@ -46,12 +88,12 @@ def train(env : environment_selector.Environment, gym_env : gym.Env, render: boo
     elif isinstance(gym_env.observation_space, gym.spaces.Box):
         _, to_state = create_discretizer(
             gym_env.observation_space,
-            bins_per_dim=bins_per_dim,
+            bins_per_dim= bins_list,
             fallback_range=1.0
         )
         # shape = (bins, bins, ..., actions)
         dims = len(gym_env.observation_space.high)
-        table_shape = (bins_per_dim,) * dims + (n_actions,)
+        table_shape = tuple(bins_list) + (n_actions,)
         print(f"Table shape: {table_shape} and dimensions: {dims}" )
 
     else:
@@ -105,5 +147,8 @@ def train(env : environment_selector.Environment, gym_env : gym.Env, render: boo
     #SAVING THE DATATATATATTTA
     env.save_q_table(q_table)
     return q_table
+
+def plot_debug():
+    return
 
 
