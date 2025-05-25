@@ -105,6 +105,24 @@ taxi_env = Environment(
     parameters={"render_mode": "rgb_array"}
 )
 
+# 5. Blackjack
+blackjack_env = Environment(
+    name="Blackjack-v1",
+    q_table_file="blackjack_q_table.json",
+    bins=[],  # unused for discrete observations (player_sum, dealer_card, usable_ace)
+    parameters={"render_mode": "rgb_array"}
+)
+
+# 7. Lunar Lander
+lunar_lander_env = Environment(
+    name="LunarLander-v2",
+    q_table_file="lunarlander_q_table.json",
+    # 8 continuous dims (x, y, x_dot, y_dot, angle, angular_vel, leg1, leg2)
+    # let’s use 10 bins per dimension
+    bins=[10]*8,
+    parameters={"max_episode_steps": 1000, "render_mode": "rgb_array"}
+)
+
 
 selected_environment = frozen_lake_env
 

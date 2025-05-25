@@ -21,6 +21,7 @@ AVAILABLE_ENVS = {
     "FrozenLake-v1":  environment_selector.frozen_lake_env,
     "MountainCar-v0": environment_selector.mountain_car_env,
     "Taxi-v3":        environment_selector.taxi_env,
+    "Blackjack": environment_selector.blackjack_env,
 }
 DEFAULTS = {
     "episodes":      5000,
@@ -97,7 +98,7 @@ def run_training(env_obj, params, ax_stats, canvas):
         render_cb(None, params["episodes"] + 1, params["draw_each_step"])
 
     except Exception as e:
-        root.after(0, lambda: messagebox.showerror("Training Error", str(e)))
+        root.after(0, messagebox.showerror, "Training Error", str(e))
 
 pending_episodes = deque()
 is_playing = False

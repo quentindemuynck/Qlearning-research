@@ -82,6 +82,7 @@ def train(env, gym_env,stats_queue: queue.Queue , ax_stats, canvas, should_rende
     bins_list = env.bins
     print(should_render)
 
+    space = gym_env.observation_space
     #Prepare discretization or direct indexing
     if isinstance(gym_env.observation_space, gym.spaces.Discrete):
         n_states = gym_env.observation_space.n
@@ -98,6 +99,18 @@ def train(env, gym_env,stats_queue: queue.Queue , ax_stats, canvas, should_rende
         dims = len(gym_env.observation_space.high)
         table_shape = tuple(bins_list) + (n_actions,)
         print(f"Table shape: {table_shape} and dimensions: {dims}")
+
+
+
+    elif isinstance(space, gym.spaces.Tuple) and all(isinstance(sp, gym.spaces.Discrete) for sp in space.spaces):
+
+        # flatten the Tuple[Discrete(n1),Discrete(n2),…] into a single index
+        nvec = [sp.n for sp in space.spaces]  # e.g. [32,11,2]
+        n_states = int(np.prod(nvec))  # 32*11*2 = 704
+        to_state = lambda obs: int(np.ravel_multi_index(obs, nvec))
+        table_shape = (n_states, n_actions)  # (704, 2)
+        print(f"Table shape: {table_shape} (Flattened Tuple of Discrete, sizes={nvec})")
+
 
     else:
         raise ValueError("Unsupported observation space type")
@@ -193,7 +206,7 @@ def test_discretizer(box, bins):
     for _ in range(5):
         obs = np.random.uniform(box.low, box.high)
         bins_list, discretize = create_discretizer(box, bins_per_dim=bins)
-        print(obs, "→", discretize(obs))
+        print(obs, "->", discretize(obs))
 
     print("Discretizer passed basic sanity checks.")
 
