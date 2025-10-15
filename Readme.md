@@ -1,4 +1,4 @@
-Note: the repo got removed so I had to move it that is why I only have 1 comit
+Note: the repo got removed so I had to move it that is why I only have 1 comit!
 
 # Q-Learning Research
 
